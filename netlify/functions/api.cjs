@@ -8,8 +8,11 @@ exports.handler=async(event)=>{
   const x=JSON.parse(event.body||'{}');
   if(x.action==='qr'){
    const u=new URL(x.url);
-   const host=new URL(process.env.URL||'https://localhost').host;
-   if(u.protocol!=='https:'||u.host!==host||u.username||u.password||u.href.length>400)return send(400,{ok:false,error:'Use the production store URL'});
+   // Explicit production URL for the installed Handmade Soap store.
+   // Optional STORE_URL runtime variable permits a future domain change.
+   // Do not depend on Netlify's reserved URL variable for QR validation.
+   const store=new URL(process.env.STORE_URL||'https://homemadedigitalsoapstore.netlify.app/');
+   if(store.protocol!=='https:'||store.username||store.password||u.protocol!=='https:'||u.origin!==store.origin||u.username||u.password||u.href.length>400)return send(400,{ok:false,error:'Open the production store at '+store.origin+' and try again.'});
    const q=new QRCode(-1,1); q.addData(u.href);q.make();
    const n=q.getModuleCount();let path='';
    for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))path+='M'+(c+4)+' '+(r+4)+'h1v1h-1z';
